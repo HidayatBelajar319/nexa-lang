@@ -136,7 +136,10 @@ impl Scanner {
         }
 
         if !self.tokens.is_empty()
-            && !matches!(self.tokens.last().map(|token| &token.kind), Some(TokenKind::Newline))
+            && !matches!(
+                self.tokens.last().map(|token| &token.kind),
+                Some(TokenKind::Newline)
+            )
         {
             self.tokens.push(Token {
                 kind: TokenKind::Newline,
@@ -506,10 +509,7 @@ mod tests {
         let tokens = lex("let answer = 42").expect("source should lex");
 
         assert_eq!(tokens[0].kind, TokenKind::Let);
-        assert_eq!(
-            tokens[1].kind,
-            TokenKind::Identifier("answer".to_string())
-        );
+        assert_eq!(tokens[1].kind, TokenKind::Identifier("answer".to_string()));
         assert_eq!(tokens[2].kind, TokenKind::Equal);
         assert_eq!(tokens[3].kind, TokenKind::Integer("42".to_string()));
         assert_eq!(tokens[4].kind, TokenKind::Newline);
@@ -518,14 +518,20 @@ mod tests {
 
     #[test]
     fn emits_indentation_and_dedentation() {
-        let tokens = lex("fn main():\n    let x = 1\n    print(x)\nlet y = 2")
-            .expect("source should lex");
+        let tokens =
+            lex("fn main():\n    let x = 1\n    print(x)\nlet y = 2").expect("source should lex");
         assert_eq!(
-            tokens.iter().filter(|token| token.kind == TokenKind::Indent).count(),
+            tokens
+                .iter()
+                .filter(|token| token.kind == TokenKind::Indent)
+                .count(),
             1
         );
         assert_eq!(
-            tokens.iter().filter(|token| token.kind == TokenKind::Dedent).count(),
+            tokens
+                .iter()
+                .filter(|token| token.kind == TokenKind::Dedent)
+                .count(),
             1
         );
     }
@@ -533,9 +539,9 @@ mod tests {
     #[test]
     fn ignores_indentation_inside_parentheses() {
         let tokens = lex("call(\n    1,\n    2\n)").expect("source should lex");
-        assert!(!tokens.iter().any(|token| {
-            token.kind == TokenKind::Indent || token.kind == TokenKind::Dedent
-        }));
+        assert!(!tokens
+            .iter()
+            .any(|token| { token.kind == TokenKind::Indent || token.kind == TokenKind::Dedent }));
     }
 
     #[test]
@@ -546,8 +552,7 @@ mod tests {
 
     #[test]
     fn blank_and_comment_lines_do_not_change_indentation() {
-        let tokens = lex("fn main():\n    # comment\n\n    run()\n")
-            .expect("source should lex");
+        let tokens = lex("fn main():\n    # comment\n\n    run()\n").expect("source should lex");
         assert_eq!(
             tokens.iter().filter(|token| token.kind == TokenKind::Indent).count(),
             1
@@ -560,14 +565,13 @@ mod tests {
 
     #[test]
     fn scans_function_arrows_and_strings() {
-        let tokens = lex("fn main() -> String:\n    print(\"hello\")")
-            .expect("source should lex");
+        let tokens = lex("fn main() -> String:\n    print(\"hello\")").expect("source should lex");
 
         assert!(tokens.iter().any(|token| token.kind == TokenKind::Fn));
         assert!(tokens.iter().any(|token| token.kind == TokenKind::Arrow));
-        assert!(tokens.iter().any(|token| {
-            token.kind == TokenKind::String("hello".to_string())
-        }));
+        assert!(tokens
+            .iter()
+            .any(|token| { token.kind == TokenKind::String("hello".to_string()) }));
     }
 
     #[test]
