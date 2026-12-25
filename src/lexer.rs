@@ -554,11 +554,17 @@ mod tests {
     fn blank_and_comment_lines_do_not_change_indentation() {
         let tokens = lex("fn main():\n    # comment\n\n    run()\n").expect("source should lex");
         assert_eq!(
-            tokens.iter().filter(|token| token.kind == TokenKind::Indent).count(),
+            tokens
+                .iter()
+                .filter(|token| token.kind == TokenKind::Indent)
+                .count(),
             1
         );
         assert_eq!(
-            tokens.iter().filter(|token| token.kind == TokenKind::Dedent).count(),
+            tokens
+                .iter()
+                .filter(|token| token.kind == TokenKind::Dedent)
+                .count(),
             1
         );
     }
