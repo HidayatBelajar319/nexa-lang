@@ -192,12 +192,10 @@ impl Parser<'_> {
     fn primary(&mut self) -> Result<Expr, ParseError> {
         let token = self.advance().clone();
         match token.kind {
-            TokenKind::Integer(value) => value.parse().map(Expr::Integer).map_err(|_| {
-                ParseError {
-                    message: "integer literal is out of range".into(),
-                    line: token.line,
-                    column: token.column,
-                }
+            TokenKind::Integer(value) => value.parse().map(Expr::Integer).map_err(|_| ParseError {
+                message: "integer literal is out of range".into(),
+                line: token.line,
+                column: token.column,
             }),
             TokenKind::Float(value) => value.parse().map(Expr::Float).map_err(|_| ParseError {
                 message: "invalid floating-point literal".into(),
