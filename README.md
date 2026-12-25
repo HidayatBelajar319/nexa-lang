@@ -74,7 +74,7 @@ The parser currently supports:
 - Indentation-based `if` / `else` and `while` blocks.
 - Variable assignment, `+=`, and `-=`.
 
-Parsing builds an AST; it does not yet perform name resolution, type checking, or execution.
+The tree-walk interpreter can execute top-level functions, function calls, local variables, assignment, arithmetic, comparisons, `if` / `else`, `while`, `return`, and the built-in `print`. Type annotations are parsed but not yet statically enforced. Ownership checking and native code generation are not implemented.
 
 ## Repository layout
 
@@ -107,7 +107,7 @@ nexa-lang/
 - [x] Basic variable assignment and compound assignment
 - [ ] Name resolution and semantic diagnostics
 - [ ] Static type checker and inference
-- [ ] Interpreter for rapid language iteration
+- [x] Initial tree-walk interpreter for rapid language iteration
 - [ ] Cranelift native backend
 - [ ] Ownership and borrowing checks
 - [ ] Standard library and package manager
