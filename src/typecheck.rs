@@ -155,8 +155,9 @@ impl Checker {
                 }
 
                 let result_type = match return_type {
-                    Some(name) => Type::from_name(name)
-                        .ok_or_else(|| format!("function '{name}' uses unknown return type '{name}'"))?,
+                    Some(type_name) => Type::from_name(type_name).ok_or_else(|| {
+                        format!("function '{name}' uses unknown return type '{type_name}'")
+                    })?,
                     None => Type::Unit,
                 };
 
@@ -189,8 +190,8 @@ impl Checker {
             } => {
                 let value_type = self.check_expression(value)?;
                 let declared_type = match type_name {
-                    Some(name) => Some(Type::from_name(name).ok_or_else(|| {
-                        format!("variable '{name}' uses unknown type '{name}'")
+                    Some(type_name) => Some(Type::from_name(type_name).ok_or_else(|| {
+                        format!("variable '{name}' uses unknown type '{type_name}'")
                     })?),
                     None => None,
                 };
@@ -348,11 +349,12 @@ impl Checker {
 
         match operator {
             Add if left == Type::String && right == Type::String => Ok(Type::String),
-            Add | Subtract | Multiply | Divide | Remainder
+            Add | Subtract | Multiply | Divide
                 if left == right && matches!(left, Type::Int | Type::Float) =>
             {
                 Ok(left)
             }
+            Remainder if left == Type::Int && right == Type::Int => Ok(Type::Int),
             Equal | NotEqual if left == right => Ok(Type::Bool),
             Less | LessEqual | Greater | GreaterEqual
                 if left == right && matches!(left, Type::Int | Type::Float | Type::String) =>
@@ -436,6 +438,17 @@ mod tests {
     #[test]
     fn rejects_immutable_assignment() {
         assert!(check_source("let value = 1\nvalue = 2").is_err());
+    }
+
+    #[test]
+    fn rejects_remainder_for_float_operands() {
+        assert!(check_source("let value = 5.0 % 2.0").is_err());
+    }
+
+    #[test]
+    fn reports_the_unknown_declared_type_name() {
+        let error = check_source("let age: UnknownType = 10").unwrap_err();
+        assert!(error.contains("variable 'age' uses unknown type 'UnknownType'"));
     }
 
     #[test]
