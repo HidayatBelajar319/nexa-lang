@@ -2,6 +2,7 @@
 mod ast;
 mod lexer;
 mod parser;
+mod interpreter;
 
 use std::env;
 use std::fs;
@@ -33,8 +34,9 @@ fn run() -> Result<(), String> {
     match command.as_str() {
         "help" | "--help" | "-h" => print_help(),
         "version" | "--version" | "-V" => println!("NEXA {VERSION}"),
-        "lex" | "parse" => {
+        "lex" | "parse" | "run" => {
             let should_parse = command == "parse";
+            let should_run = command == "run";
             let path = args
                 .next()
                 .ok_or_else(|| "missing source file\nUsage: nexa <lex|parse> <FILE>".to_string())?;
@@ -48,10 +50,15 @@ fn run() -> Result<(), String> {
 
             let tokens = lexer::lex(&source).map_err(|error| format!("{path}: {error}"))?;
 
-            if should_parse {
+            if should_parse || should_run {
                 let statements =
                     parser::parse(&tokens).map_err(|error| format!("{path}: {error}"))?;
-                println!("{statements:#?}");
+                if should_run {
+                    interpreter::run(&statements)
+                        .map_err(|error| format!("{path}: {error}"))?;
+                } else {
+                    println!("{statements:#?}");
+                }
             } else {
                 for token in tokens {
                     println!("{:>4}:{:<3} {:?}", token.line, token.column, token.kind);
