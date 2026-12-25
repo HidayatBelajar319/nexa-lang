@@ -1,21 +1,21 @@
-# NEXA Language Specification — Draft 0.2
+# NEXA Language Specification — Draft 0.3
 
-This document describes the current syntax direction. Parser support is identified separately from runtime and semantic support.
+This document records the current syntax and the implemented semantic/runtime subset. Features marked as future work must not be treated as implemented guarantees.
 
 ## 1. Design goals
 
-NEXA combines Python-inspired readability and indentation-based blocks with static typing, local type inference, and a planned Rust-inspired ownership model. Native compilation is a long-term goal.
+NEXA uses readable, indentation-based syntax with static type checking and a small compiler implemented in Rust. Native compilation and ownership checking are long-term goals.
 
-## 2. Source files and layout
+## 2. Source layout
 
-- Extension: `.nexa`
+- Source extension: `.nexa`
 - Encoding: UTF-8
-- Comments: `# comment`
-- Indentation: spaces; tabs are rejected by the lexer.
-- A block begins after a header ending in `:` and an indented next line.
+- Comments begin with `#`.
+- Indentation uses spaces; tabs are rejected by the lexer.
+- A block follows a header ending in `:` and an indented line.
 - Blank and comment-only lines do not change indentation.
 
-## 3. Bindings and assignment
+## 3. Bindings
 
 ```python
 let count = 10
@@ -25,9 +25,9 @@ total += 1
 total -= 1
 ```
 
-`let` creates an immutable binding by default. `let mut` marks a mutable binding. The parser recognizes assignments; enforcing mutability and resolving names belong to semantic analysis and are not implemented yet.
+`let` creates an immutable binding. `let mut` creates a mutable binding. Local types are inferred from initializers when annotations are omitted. The checker rejects duplicate declarations in one scope, unknown names, assignment to immutable bindings, and incompatible assigned values.
 
-## 4. Functions and calls
+## 4. Functions
 
 ```python
 fn add(a: i32, b: i32) -> i32:
@@ -35,13 +35,9 @@ fn add(a: i32, b: i32) -> i32:
 
 fn greet(name: String):
     print("Hello, " + name)
-
-fn main():
-    let answer = add(20, 22)
-    greet("NEXA")
 ```
 
-Function parameters require type annotations. Return annotations are optional in the current parser. Calls accept comma-separated expressions, including nested calls. Function signatures and calls are parsed into the AST; argument checking and execution are future work.
+Parameter types are required. Return annotations are optional; an omitted annotation currently means `Unit`. The checker validates function names, argument counts, argument types, and return expression types. Every function must be called explicitly; the runtime does not automatically invoke `main`.
 
 ## 5. Control flow
 
@@ -55,54 +51,55 @@ while count < 10:
     count += 1
 ```
 
-The parser supports `if`, optional `else`, and `while` with indentation-based bodies. Conditions are parsed as expressions. Boolean-condition validation and loop execution are not implemented.
+The checker requires boolean conditions for `if` and `while`. Each indented block has its own local scope while assignments can update visible mutable outer bindings.
 
-## 6. Expressions
+## 6. Expressions and operators
 
-Supported expression forms:
-- Integer and floating-point literals.
-- String, boolean, and `none` literals.
-- Names and grouped expressions.
-- Function calls.
-- Unary negation and logical negation (`-`, `!`).
-- Multiplication, division, remainder, addition, and subtraction.
-- Equality and comparison operators.
+Supported expressions include integer and floating-point literals, strings, booleans, `none`, names, grouped expressions, calls, unary negation, boolean negation, arithmetic, equality, and comparisons.
 
-Precedence, from high to low: call; unary; multiplication/division/remainder; addition/subtraction; comparisons; equality.
+Current operator typing:
+- Integer arithmetic accepts integer operands.
+- Floating-point arithmetic accepts floating-point operands.
+- String addition concatenates two strings.
+- Equality requires operands from the same broad type category.
+- Ordering comparisons support matching integer, float, or string categories.
+- Boolean negation requires a boolean.
 
-## 7. Execution status\n\nThe initial tree-walk interpreter supports top-level function declarations, calls, local bindings, assignment, arithmetic, comparisons, `if` / `else`, `while`, return values, and the built-in `print`. Functions are invoked explicitly; the compiler does not automatically call `main`. Type annotations are currently syntax metadata and are not yet checked against runtime values. Nested function declarations, break/continue, closures, and a standard library are not implemented.\n\n## 8. Initial type candidates
+Implicit numeric conversion is not implemented. Mixed integer/float arithmetic is rejected.
+
+## 7. Type checker boundaries
+
+The first checker recognizes `i8/i16/i32/i64` and `u8/u16/u32/u64` as one broad integer category, and `f32/f64` as one broad float category. It does not yet enforce width, signedness, literal ranges, implicit conversions, or that all control-flow paths return a value. These limitations will be addressed before the type system is considered stable.
+
+## 8. Runtime
+
+The initial tree-walk interpreter supports top-level functions, calls, local bindings, assignment, arithmetic, comparisons, `if` / `else`, `while`, return values, and built-in `print`. The `run` CLI command performs static checking before interpretation.
+
+## 9. Initial type names
 
 - `bool`
 - `i8`, `i16`, `i32`, `i64`
 - `u8`, `u16`, `u32`, `u64`
 - `f32`, `f64`
 - `String`
+- `None`
 - `Unit`
-
-The exact overflow, conversion, inference, and generic rules must be specified before the type checker is stable.
-
-## 9. Errors and safety
-
-The compiler should provide source-positioned diagnostics. A typed `Result<T, E>` and propagation syntax may be introduced after generics and enums exist.
-
-The long-term memory-safety goal includes ownership, checked references, and restrictions on mutable aliasing. Do not claim Rust-equivalent safety until complete rules and compiler checks exist.
 
 ## 10. Compilation pipeline
 
 1. Source loading and diagnostics.
 2. Lexing.
-3. Indentation-aware parsing.
-4. AST construction.
-5. Name resolution and semantic analysis.
-6. Type checking and ownership analysis.
-7. Lowering to an intermediate representation.
-8. Optimization.
-9. Native code generation (Cranelift candidate first).
-10. Linking with the platform runtime.
+3. Parsing and AST construction.
+4. Name resolution and semantic analysis.
+5. Type checking.
+6. Intermediate representation (planned).
+7. Optimization (planned).
+8. Native code generation (Cranelift candidate).
+9. Linking with the platform runtime.
 
 ## 11. Implementation boundaries
 
-Rust owns the compiler frontend and orchestration. C is reserved for small, stable runtime or interoperability components where useful. C++ is optional and requires a concrete justification. Node.js is not required by the compiler.
+Rust owns the compiler frontend, semantic analysis, interpreter, and orchestration. C may be used for a small stable runtime or interoperability layer when useful. C++ and Node.js are not required by the current implementation.
 
 ## 12. Compatibility
 
