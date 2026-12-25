@@ -3,6 +3,7 @@ mod ast;
 mod lexer;
 mod parser;
 mod interpreter;
+mod typecheck;
 
 use std::env;
 use std::fs;
@@ -40,7 +41,7 @@ fn run() -> Result<(), String> {
             let should_run = command == "run";
             let path = args
                 .next()
-                .ok_or_else(|| "missing source file\nUsage: nexa <lex|parse|run> <FILE>".to_string())?;
+                .ok_or_else(|| "missing source file\nUsage: nexa <lex|parse|check|run> <FILE>".to_string())?;
 
             if args.next().is_some() {
                 return Err("unexpected extra argument".to_string());
@@ -51,7 +52,7 @@ fn run() -> Result<(), String> {
 
             let tokens = lexer::lex(&source).map_err(|error| format!("{path}: {error}"))?;
 
-            if should_parse || should_run {
+            if should_parse || should_check || should_run {
                 let statements =
                     parser::parse(&tokens).map_err(|error| format!("{path}: {error}"))?;
                 if should_run {
