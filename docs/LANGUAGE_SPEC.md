@@ -59,7 +59,8 @@ Supported expressions include integer and floating-point literals, strings, bool
 
 Current operator typing:
 - Integer arithmetic accepts integer operands.
-- Floating-point arithmetic accepts floating-point operands.
+- Floating-point `+`, `-`, `*`, and `/` accept floating-point operands; floating-point remainder is not supported.
+- Integer division returns an integer and truncates toward zero.
 - String addition concatenates two strings.
 - Equality requires operands from the same broad type category.
 - Ordering comparisons support matching integer, float, or string categories.
