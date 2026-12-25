@@ -71,10 +71,17 @@ impl Parser<'_> {
         };
         self.consume(&TokenKind::Equal, "expected '=' in variable declaration")?;
         let value = self.expression()?;
-        Ok(Stmt::Let { name, mutable, type_name, value })
+        Ok(Stmt::Let {
+            name,
+            mutable,
+            type_name,
+            value,
+        })
     }
 
-    fn expression(&mut self) -> Result<Expr, ParseError> { self.equality() }
+    fn expression(&mut self) -> Result<Expr, ParseError> {
+        self.equality()
+    }
 
     fn equality(&mut self) -> Result<Expr, ParseError> {
         let mut expr = self.comparison()?;
@@ -83,10 +90,16 @@ impl Parser<'_> {
                 Some(BinaryOp::Equal)
             } else if self.matches(&TokenKind::BangEqual) {
                 Some(BinaryOp::NotEqual)
-            } else { None };
+            } else {
+                None
+            };
             let Some(operator) = op else { break };
             let right = self.comparison()?;
-            expr = Expr::Binary { left: Box::new(expr), operator, right: Box::new(right) };
+            expr = Expr::Binary {
+                left: Box::new(expr),
+                operator,
+                right: Box::new(right),
+            };
         }
         Ok(expr)
     }
@@ -94,11 +107,17 @@ impl Parser<'_> {
     fn comparison(&mut self) -> Result<Expr, ParseError> {
         let mut expr = self.term()?;
         loop {
-            let op = if self.matches(&TokenKind::Less) { Some(BinaryOp::Less) }
-            else if self.matches(&TokenKind::LessEqual) { Some(BinaryOp::LessEqual) }
-            else if self.matches(&TokenKind::Greater) { Some(BinaryOp::Greater) }
-            else if self.matches(&TokenKind::GreaterEqual) { Some(BinaryOp::GreaterEqual) }
-            else { None };
+            let op = if self.matches(&TokenKind::Less) {
+                Some(BinaryOp::Less)
+            } else if self.matches(&TokenKind::LessEqual) {
+                Some(BinaryOp::LessEqual)
+            } else if self.matches(&TokenKind::Greater) {
+                Some(BinaryOp::Greater)
+            } else if self.matches(&TokenKind::GreaterEqual) {
+                Some(BinaryOp::GreaterEqual)
+            } else {
+                None
+            };
             let Some(operator) = op else { break };
             let right = self.term()?;
             expr = Expr::Binary { left: Box::new(expr), operator, right: Box::new(right) };
@@ -109,9 +128,13 @@ impl Parser<'_> {
     fn term(&mut self) -> Result<Expr, ParseError> {
         let mut expr = self.factor()?;
         loop {
-            let op = if self.matches(&TokenKind::Plus) { Some(BinaryOp::Add) }
-            else if self.matches(&TokenKind::Minus) { Some(BinaryOp::Subtract) }
-            else { None };
+            let op = if self.matches(&TokenKind::Plus) {
+                Some(BinaryOp::Add)
+            } else if self.matches(&TokenKind::Minus) {
+                Some(BinaryOp::Subtract)
+            } else {
+                None
+            };
             let Some(operator) = op else { break };
             let right = self.factor()?;
             expr = Expr::Binary { left: Box::new(expr), operator, right: Box::new(right) };
@@ -122,10 +145,15 @@ impl Parser<'_> {
     fn factor(&mut self) -> Result<Expr, ParseError> {
         let mut expr = self.unary()?;
         loop {
-            let op = if self.matches(&TokenKind::Star) { Some(BinaryOp::Multiply) }
-            else if self.matches(&TokenKind::Slash) { Some(BinaryOp::Divide) }
-            else if self.matches(&TokenKind::Percent) { Some(BinaryOp::Remainder) }
-            else { None };
+            let op = if self.matches(&TokenKind::Star) {
+                Some(BinaryOp::Multiply)
+            } else if self.matches(&TokenKind::Slash) {
+                Some(BinaryOp::Divide)
+            } else if self.matches(&TokenKind::Percent) {
+                Some(BinaryOp::Remainder)
+            } else {
+                None
+            };
             let Some(operator) = op else { break };
             let right = self.unary()?;
             expr = Expr::Binary { left: Box::new(expr), operator, right: Box::new(right) };
@@ -135,10 +163,16 @@ impl Parser<'_> {
 
     fn unary(&mut self) -> Result<Expr, ParseError> {
         if self.matches(&TokenKind::Minus) {
-            return Ok(Expr::Unary { operator: UnaryOp::Negate, right: Box::new(self.unary()?) });
+            return Ok(Expr::Unary {
+                operator: UnaryOp::Negate,
+                right: Box::new(self.unary()?),
+            });
         }
         if self.matches(&TokenKind::Bang) {
-            return Ok(Expr::Unary { operator: UnaryOp::Not, right: Box::new(self.unary()?) });
+            return Ok(Expr::Unary {
+                operator: UnaryOp::Not,
+                right: Box::new(self.unary()?),
+            });
         }
         self.primary()
     }
@@ -146,10 +180,20 @@ impl Parser<'_> {
     fn primary(&mut self) -> Result<Expr, ParseError> {
         let token = self.advance().clone();
         match token.kind {
-            TokenKind::Integer(value) => value.parse().map(Expr::Integer)
-                .map_err(|_| ParseError { message: "integer literal is out of range".into(), line: token.line, column: token.column }),
-            TokenKind::Float(value) => value.parse().map(Expr::Float)
-                .map_err(|_| ParseError { message: "invalid floating-point literal".into(), line: token.line, column: token.column }),
+            TokenKind::Integer(value) => value.parse().map(Expr::Integer).map_err(|_| {
+                ParseError {
+                    message: "integer literal is out of range".into(),
+                    line: token.line,
+                    column: token.column,
+                }
+            }),
+            TokenKind::Float(value) => value.parse().map(Expr::Float).map_err(|_| {
+                ParseError {
+                    message: "invalid floating-point literal".into(),
+                    line: token.line,
+                    column: token.column,
+                }
+            }),
             TokenKind::String(value) => Ok(Expr::String(value)),
             TokenKind::True => Ok(Expr::Boolean(true)),
             TokenKind::False => Ok(Expr::Boolean(false)),
@@ -160,7 +204,11 @@ impl Parser<'_> {
                 self.consume(&TokenKind::RightParen, "expected ')' after expression")?;
                 Ok(Expr::Grouping(Box::new(expr)))
             }
-            _ => Err(ParseError { message: "expected an expression".into(), line: token.line, column: token.column }),
+            _ => Err(ParseError {
+                message: "expected an expression".into(),
+                line: token.line,
+                column: token.column,
+            }),
         }
     }
 
@@ -169,27 +217,44 @@ impl Parser<'_> {
     }
 
     fn matches(&mut self, kind: &TokenKind) -> bool {
-        if self.check(kind) { self.current += 1; true } else { false }
+        if self.check(kind) {
+            self.current += 1;
+            true
+        } else {
+            false
+        }
     }
 
     fn consume(&mut self, kind: &TokenKind, message: &str) -> Result<(), ParseError> {
-        if self.matches(kind) { Ok(()) } else { self.error(message) }
+        if self.matches(kind) {
+            Ok(())
+        } else {
+            self.error(message)
+        }
     }
 
     fn check(&self, kind: &TokenKind) -> bool {
-        self.tokens.get(self.current).is_some_and(|token| std::mem::discriminant(&token.kind) == std::mem::discriminant(kind))
+        self.tokens.get(self.current).is_some_and(|token| {
+            std::mem::discriminant(&token.kind) == std::mem::discriminant(kind)
+        })
     }
 
     fn advance(&mut self) -> &Token {
         let index = self.current.min(self.tokens.len().saturating_sub(1));
-        if !self.check(&TokenKind::Eof) { self.current += 1; }
+        if !self.check(&TokenKind::Eof) {
+            self.current += 1;
+        }
         &self.tokens[index]
     }
 
     fn error<T>(&self, message: &str) -> Result<T, ParseError> {
         let token = self.tokens.get(self.current).or_else(|| self.tokens.last());
         let (line, column) = token.map(|t| (t.line, t.column)).unwrap_or((1, 1));
-        Err(ParseError { message: message.into(), line, column })
+        Err(ParseError {
+            message: message.into(),
+            line,
+            column,
+        })
     }
 }
 
@@ -203,23 +268,37 @@ mod tests {
     fn parses_variable_declaration_and_precedence() {
         let tokens = lex("let answer = 2 + 3 * 4").unwrap();
         let statements = parse(&tokens).unwrap();
-        assert_eq!(statements, vec![Stmt::Let {
-            name: "answer".into(), mutable: false, type_name: None,
-            value: Expr::Binary {
-                left: Box::new(Expr::Integer(2)), operator: BinaryOp::Add,
-                right: Box::new(Expr::Binary {
-                    left: Box::new(Expr::Integer(3)), operator: BinaryOp::Multiply,
-                    right: Box::new(Expr::Integer(4)),
-                }),
-            },
-        }]);
+        assert_eq!(
+            statements,
+            vec![Stmt::Let {
+                name: "answer".into(),
+                mutable: false,
+                type_name: None,
+                value: Expr::Binary {
+                    left: Box::new(Expr::Integer(2)),
+                    operator: BinaryOp::Add,
+                    right: Box::new(Expr::Binary {
+                        left: Box::new(Expr::Integer(3)),
+                        operator: BinaryOp::Multiply,
+                        right: Box::new(Expr::Integer(4)),
+                    }),
+                },
+            }]
+        );
     }
 
     #[test]
     fn parses_mutable_typed_binding_and_return() {
         let tokens = lex("let mut total: i32 = 10\nreturn total").unwrap();
         let statements = parse(&tokens).unwrap();
-        assert!(matches!(&statements[0], Stmt::Let { mutable: true, type_name: Some(name), .. } if name == "i32"));
+        assert!(matches!(
+            &statements[0],
+            Stmt::Let {
+                mutable: true,
+                type_name: Some(name),
+                ..
+            } if name == "i32"
+        ));
         assert!(matches!(&statements[1], Stmt::Return(Some(Expr::Name(name))) if name == "total"));
     }
 }
