@@ -1,0 +1,8 @@
+# Proposed NEXA example — not executable yet.
+
+fn greet(name: String) -> String:
+    return "Hello, {name}!"
+
+fn main():
+    let message = greet("Hidayat")
+    print(message)
