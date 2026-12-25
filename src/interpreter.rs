@@ -274,7 +274,7 @@ impl Interpreter {
             (Value::Float(a), Add, Value::Float(b)) => Ok(Value::Float(a + b)),
             (Value::Float(a), Subtract, Value::Float(b)) => Ok(Value::Float(a - b)),
             (Value::Float(a), Multiply, Value::Float(b)) => Ok(Value::Float(a * b)),
-            (Value::Float(_), Divide, Value::Float(b)) if b == 0.0 => {
+            (Value::Float(_), Divide, Value::Float(0.0)) => {
                 self.error("division by zero")
             }
             (Value::Float(a), Divide, Value::Float(b)) => Ok(Value::Float(a / b)),
