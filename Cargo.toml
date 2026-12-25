@@ -1,0 +1,21 @@
+[package]
+name = "nexa"
+version = "0.1.0"
+edition = "2021"
+description = "The NEXA programming language compiler and toolchain"
+license = "UNLICENSED"
+
+[[bin]]
+name = "nexa"
+path = "src/main.rs"
+
+[profile.dev]
+debug = 1
+
+[profile.test]
+debug = 1
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
