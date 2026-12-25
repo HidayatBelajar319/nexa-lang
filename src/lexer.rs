@@ -512,7 +512,8 @@ mod tests {
         );
         assert_eq!(tokens[2].kind, TokenKind::Equal);
         assert_eq!(tokens[3].kind, TokenKind::Integer("42".to_string()));
-        assert_eq!(tokens[4].kind, TokenKind::Eof);
+        assert_eq!(tokens[4].kind, TokenKind::Newline);
+        assert_eq!(tokens[5].kind, TokenKind::Eof);
     }
 
     #[test]
