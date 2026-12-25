@@ -19,6 +19,7 @@ fn print_help() {
          COMMANDS:\n\
          lex <FILE>    Tokenize a NEXA source file\n\
          parse <FILE>  Parse a NEXA source file and print its AST\n\
+         run <FILE>    Execute a NEXA source file\n\
          help          Show this help message\n\
          version       Show compiler version"
     );
@@ -39,7 +40,7 @@ fn run() -> Result<(), String> {
             let should_run = command == "run";
             let path = args
                 .next()
-                .ok_or_else(|| "missing source file\nUsage: nexa <lex|parse> <FILE>".to_string())?;
+                .ok_or_else(|| "missing source file\nUsage: nexa <lex|parse|run> <FILE>".to_string())?;
 
             if args.next().is_some() {
                 return Err("unexpected extra argument".to_string());
