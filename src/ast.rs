@@ -6,15 +6,9 @@ pub enum Expr {
     Boolean(bool),
     None,
     Name(String),
-    Unary {
-        operator: UnaryOp,
-        right: Box<Expr>,
-    },
-    Binary {
-        left: Box<Expr>,
-        operator: BinaryOp,
-        right: Box<Expr>,
-    },
+    Call { callee: Box<Expr>, arguments: Vec<Expr> },
+    Unary { operator: UnaryOp, right: Box<Expr> },
+    Binary { left: Box<Expr>, operator: BinaryOp, right: Box<Expr> },
     Grouping(Box<Expr>),
 }
 
@@ -40,6 +34,12 @@ pub enum BinaryOp {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct Parameter {
+    pub name: String,
+    pub type_name: String,
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub enum Stmt {
     Let {
         name: String,
@@ -47,6 +47,19 @@ pub enum Stmt {
         type_name: Option<String>,
         value: Expr,
     },
+    Assign { name: String, value: Expr },
+    Function {
+        name: String,
+        parameters: Vec<Parameter>,
+        return_type: Option<String>,
+        body: Vec<Stmt>,
+    },
+    If {
+        condition: Expr,
+        then_branch: Vec<Stmt>,
+        else_branch: Option<Vec<Stmt>>,
+    },
+    While { condition: Expr, body: Vec<Stmt> },
     Return(Option<Expr>),
     Expression(Expr),
 }
