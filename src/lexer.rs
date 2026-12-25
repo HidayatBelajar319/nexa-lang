@@ -57,6 +57,8 @@ pub enum TokenKind {
     Dot,
 
     Newline,
+    Indent,
+    Dedent,
     Eof,
 }
 
@@ -93,6 +95,9 @@ struct Scanner {
     start_line: usize,
     start_column: usize,
     tokens: Vec<Token>,
+    at_line_start: bool,
+    indent_stack: Vec<usize>,
+    grouping_depth: usize,
 }
 
 impl Scanner {
@@ -106,15 +111,47 @@ impl Scanner {
             start_line: 1,
             start_column: 1,
             tokens: Vec::new(),
+            at_line_start: true,
+            indent_stack: vec![0],
+            grouping_depth: 0,
         }
     }
 
     fn scan_tokens(mut self) -> Result<Vec<Token>, LexError> {
         while !self.is_at_end() {
+            if self.at_line_start {
+                self.handle_indentation()?;
+                if self.is_at_end() {
+                    break;
+                }
+                if self.at_line_start {
+                    continue;
+                }
+            }
+
             self.start = self.current;
             self.start_line = self.line;
             self.start_column = self.column;
             self.scan_token()?;
+        }
+
+        if !self.tokens.is_empty()
+            && !matches!(self.tokens.last().map(|token| &token.kind), Some(TokenKind::Newline))
+        {
+            self.tokens.push(Token {
+                kind: TokenKind::Newline,
+                line: self.line,
+                column: self.column,
+            });
+        }
+
+        while self.indent_stack.len() > 1 {
+            self.indent_stack.pop();
+            self.tokens.push(Token {
+                kind: TokenKind::Dedent,
+                line: self.line,
+                column: self.column,
+            });
         }
 
         self.tokens.push(Token {
@@ -126,21 +163,104 @@ impl Scanner {
         Ok(self.tokens)
     }
 
+    fn handle_indentation(&mut self) -> Result<(), LexError> {
+        let line = self.line;
+        let mut width = 0usize;
+
+        while self.peek() == ' ' || self.peek() == '\t' {
+            let ch = self.advance();
+            if ch == '\t' {
+                return Err(LexError {
+                    message: "tabs are not allowed for indentation; use spaces".to_string(),
+                    line,
+                    column: self.column.saturating_sub(1),
+                });
+            }
+            width += 1;
+        }
+
+        // Blank and comment-only lines do not affect the indentation stack.
+        if self.peek() == '\n' {
+            self.advance();
+            return Ok(());
+        }
+        if self.peek() == '#' {
+            while self.peek() != '\n' && !self.is_at_end() {
+                self.advance();
+            }
+            if self.peek() == '\n' {
+                self.advance();
+            }
+            return Ok(());
+        }
+
+        self.at_line_start = false;
+        if self.grouping_depth > 0 {
+            return Ok(());
+        }
+
+        let current = *self.indent_stack.last().expect("indent stack has a root");
+        if width > current {
+            self.indent_stack.push(width);
+            self.tokens.push(Token {
+                kind: TokenKind::Indent,
+                line,
+                column: 1,
+            });
+        } else if width < current {
+            while width < *self.indent_stack.last().expect("indent stack has a root") {
+                self.indent_stack.pop();
+                self.tokens.push(Token {
+                    kind: TokenKind::Dedent,
+                    line,
+                    column: 1,
+                });
+            }
+
+            if width != *self.indent_stack.last().expect("indent stack has a root") {
+                return Err(LexError {
+                    message: "inconsistent indentation".to_string(),
+                    line,
+                    column: 1,
+                });
+            }
+        }
+
+        Ok(())
+    }
+
     fn scan_token(&mut self) -> Result<(), LexError> {
         let ch = self.advance();
 
         match ch {
             ' ' | '\r' | '\t' => {}
-            '\n' => self.add(TokenKind::Newline),
+            '\n' => {
+                if self.grouping_depth == 0 {
+                    self.add(TokenKind::Newline);
+                }
+                self.at_line_start = true;
+            }
             '#' => {
                 while self.peek() != '\n' && !self.is_at_end() {
                     self.advance();
                 }
             }
-            '(' => self.add(TokenKind::LeftParen),
-            ')' => self.add(TokenKind::RightParen),
-            '[' => self.add(TokenKind::LeftBracket),
-            ']' => self.add(TokenKind::RightBracket),
+            '(' => {
+                self.grouping_depth += 1;
+                self.add(TokenKind::LeftParen);
+            }
+            ')' => {
+                self.grouping_depth = self.grouping_depth.saturating_sub(1);
+                self.add(TokenKind::RightParen);
+            }
+            '[' => {
+                self.grouping_depth += 1;
+                self.add(TokenKind::LeftBracket);
+            }
+            ']' => {
+                self.grouping_depth = self.grouping_depth.saturating_sub(1);
+                self.add(TokenKind::RightBracket);
+            }
             ',' => self.add(TokenKind::Comma),
             ':' => self.add(TokenKind::Colon),
             '.' => self.add(TokenKind::Dot),
@@ -393,6 +513,34 @@ mod tests {
         assert_eq!(tokens[2].kind, TokenKind::Equal);
         assert_eq!(tokens[3].kind, TokenKind::Integer("42".to_string()));
         assert_eq!(tokens[4].kind, TokenKind::Eof);
+    }
+
+    #[test]
+    fn emits_indentation_and_dedentation() {
+        let tokens = lex("fn main():\n    let x = 1\n    print(x)\nlet y = 2")
+            .expect("source should lex");
+        assert_eq!(
+            tokens.iter().filter(|token| token.kind == TokenKind::Indent).count(),
+            1
+        );
+        assert_eq!(
+            tokens.iter().filter(|token| token.kind == TokenKind::Dedent).count(),
+            1
+        );
+    }
+
+    #[test]
+    fn ignores_indentation_inside_parentheses() {
+        let tokens = lex("call(\n    1,\n    2\n)").expect("source should lex");
+        assert!(!tokens.iter().any(|token| {
+            token.kind == TokenKind::Indent || token.kind == TokenKind::Dedent
+        }));
+    }
+
+    #[test]
+    fn rejects_tabs_and_inconsistent_indentation() {
+        assert!(lex("fn main():\n\tpass").is_err());
+        assert!(lex("fn main():\n    pass\n  pass").is_err());
     }
 
     #[test]
