@@ -1,0 +1,1 @@
+let base: i32 = 10\nlet result = base + 5 * 2\nreturn result\n
