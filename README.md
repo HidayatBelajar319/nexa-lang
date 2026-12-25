@@ -56,7 +56,7 @@ cargo test
 - Assignment, `+=`, and `-=`.
 - Integer, float, string, boolean, and `none` literals.
 - Unary negation and boolean negation.
-- Arithmetic, equality, and comparison operators.
+- Integer and floating-point arithmetic, equality, and comparison operators. Integer division truncates toward zero; floating-point remainder is not supported.
 - Built-in `print`.
 - Static checks for undefined names, immutable assignment, incompatible types, invalid conditions, function argument count/types, and return types.
 - Tree-walk execution of supported constructs.
