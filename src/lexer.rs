@@ -1,5 +1,6 @@
 use std::fmt;
 
+#[allow(dead_code)] // Tokens are introduced incrementally as the parser grows.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TokenKind {
     Identifier(String),
