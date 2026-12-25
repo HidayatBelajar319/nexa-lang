@@ -48,8 +48,8 @@ fn run() -> Result<(), String> {
             let tokens = lexer::lex(&source).map_err(|error| format!("{path}: {error}"))?;
 
             if should_parse {
-                let statements =
-                    parser::parse(&tokens).map_err(|error| format!("{path}: {error}"))?;
+                let statements = parser::parse(&tokens)
+                    .map_err(|error| format!("{path}: {error}"))?;
                 println!("{statements:#?}");
             } else {
                 for token in tokens {
