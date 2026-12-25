@@ -46,7 +46,7 @@ C, C++, and Rust are not mixed merely for appearance. Each component must have a
 
 ## Current development
 
-The initial foundation provides a dependency-free Rust CLI and lexer:
+The initial foundation provides a dependency-free Rust CLI, lexer, AST, and an initial parser:
 
 ```sh
 cargo run -- --version
@@ -54,7 +54,7 @@ cargo run -- lex examples/hello.nexa
 cargo test
 ```
 
-Requires a Rust toolchain. The initial lexer recognizes tokens; it does not parse or execute programs yet.
+Requires a Rust toolchain. The parser currently handles variable declarations, return statements, literals, names, grouping, unary operators, and arithmetic/comparison expressions. Function calls and indented function/control-flow blocks are not parsed yet.
 
 ## Repository layout
 
@@ -77,7 +77,7 @@ nexa-lang/
 - [x] Project identity and initial language direction
 - [x] Dependency-free lexer foundation
 - [ ] Indentation-aware tokenization
-- [ ] Parser and AST
+- [x] Initial parser and AST (declarations, returns, arithmetic expressions)
 - [ ] Semantic analysis and static type checker
 - [ ] Interpreter for rapid language iteration
 - [ ] Cranelift native backend
