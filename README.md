@@ -2,18 +2,9 @@
 
 **Simple to write. Powerful to execute.**
 
-NEXA is an experimental, statically typed programming language designed around Python-inspired readability, Rust-inspired safety, and native compilation.
+NEXA is an experimental, statically typed programming language built around Python-inspired readability, indentation-based blocks, and a Rust implementation.
 
-> **Project status:** Early development (0.2 parser milestone). The compiler can tokenize and parse core declarations, expressions, functions, calls, and indentation-based control flow. It does not yet execute NEXA programs or generate native binaries.
-
-## Goals
-
-- Readable, indentation-based syntax with minimal boilerplate.
-- Static typing with local type inference.
-- Explicit, understandable error diagnostics.
-- Memory safety through an ownership-and-borrowing model.
-- Native executable output.
-- Small, modular tools practical to develop on modest hardware.
+> **Project status:** Early development (0.3 semantic-checking milestone). NEXA has a lexer, parser, initial static type checker, and tree-walk interpreter. Native machine-code generation and ownership checking are not implemented.
 
 ## Language example
 
@@ -33,48 +24,61 @@ fn main():
         total += 1
 
     print(total)
+
+main()
 ```
 
-The lexer and parser support this syntax. The interpreter/runtime is still under development, so the example is not executable yet.
+## Try NEXA
 
-## Compiler implementation
-
-| Component | Implementation |
-|---|---|
-| Frontend | Rust |
-| Lexer, parser, AST | Rust |
-| Type checking and ownership analysis | Planned in Rust |
-| Interpreter | Planned in Rust |
-| Initial code-generation backend | Cranelift (planned) |
-| Optional future backend | LLVM (evaluated later) |
-| Small platform runtime / FFI | C where useful |
-| Optional native integrations | C++ where justified |
-| Developer tooling | Rust CLI first; Node.js only when useful |
-
-The first compiler is Rust-first to keep build and maintenance costs manageable. C and C++ will only be introduced for concrete technical reasons.
-
-## Current development
-
-Requires a Rust toolchain.
+Requires a stable Rust toolchain.
 
 ```sh
 cargo run -- --version
 cargo run -- lex examples/hello.nexa
 cargo run -- parse examples/control_flow.nexa
+cargo run -- check examples/control_flow.nexa
+cargo run -- run examples/control_flow.nexa
 cargo test
 ```
 
-The parser currently supports:
-- Immutable and mutable variable declarations with optional type annotations.
-- Return statements and expression statements.
-- Integer, float, string, boolean, and none literals.
-- Unary, arithmetic, comparison, and equality expressions.
-- Typed function parameters and optional return annotations.
-- Function calls and nested argument expressions.
-- Indentation-based `if` / `else` and `while` blocks.
-- Variable assignment, `+=`, and `-=`.
+- `lex` tokenizes a source file.
+- `parse` prints the parsed abstract syntax tree.
+- `check` validates names, mutability, expression types, function arguments, conditions, and return values.
+- `run` performs the same static checks before executing the program with the tree-walk interpreter.
 
-The tree-walk interpreter can execute top-level functions, function calls, local variables, assignment, arithmetic, comparisons, `if` / `else`, `while`, `return`, and the built-in `print`. Type annotations are parsed but not yet statically enforced. Ownership checking and native code generation are not implemented.
+## Implemented language features
+
+- Immutable and mutable local bindings: `let`, `let mut`.
+- Optional variable type annotations and basic local type inference.
+- Typed function parameters and optional return annotations.
+- Function calls, including nested argument expressions.
+- `if` / `else` and `while` blocks using indentation.
+- Assignment, `+=`, and `-=`.
+- Integer, float, string, boolean, and `none` literals.
+- Unary negation and boolean negation.
+- Arithmetic, equality, and comparison operators.
+- Built-in `print`.
+- Static checks for undefined names, immutable assignment, incompatible types, invalid conditions, function argument count/types, and return types.
+- Tree-walk execution of supported constructs.
+
+## Current type-checking boundaries
+
+The initial checker groups all signed and unsigned integer annotations into one integer category, and both float annotations into one float category. It does not yet validate numeric ranges, integer signedness, implicit conversions, complete return paths, or ownership/borrowing. These are deliberate next steps, not completed guarantees.
+
+The interpreter is a development runtime, not a native compiler. Function declarations are registered at the top level; programs call `main()` explicitly.
+
+## Compiler implementation
+
+| Component | Implementation |
+|---|---|
+| Lexer, parser, AST | Rust |
+| Static type checker | Rust |
+| Initial interpreter | Rust |
+| Future native backend | Cranelift candidate |
+| Platform runtime / FFI | C only where useful |
+| Other languages | Added only when there is a concrete benefit |
+
+The compiler is Rust-first to keep the build footprint and maintenance costs manageable. LLVM, C++, and Node.js are not dependencies of the current compiler.
 
 ## Repository layout
 
@@ -87,9 +91,11 @@ nexa-lang/
 │   └── control_flow.nexa
 ├── src/
 │   ├── ast.rs
+│   ├── interpreter.rs
 │   ├── lexer.rs
 │   ├── main.rs
-│   └── parser.rs
+│   ├── parser.rs
+│   └── typecheck.rs
 ├── .github/workflows/ci.yml
 ├── Cargo.toml
 └── README.md
@@ -97,30 +103,28 @@ nexa-lang/
 
 ## Roadmap
 
-- [x] Project identity and initial language direction
-- [x] Dependency-free lexer foundation
-- [x] Indentation-aware tokenization
-- [x] Initial parser and AST
-- [x] Function declarations and typed parameters
-- [x] Function calls and nested argument expressions
-- [x] Indentation-based `if` / `else` and `while`
-- [x] Basic variable assignment and compound assignment
-- [ ] Name resolution and semantic diagnostics
-- [ ] Static type checker and inference
-- [x] Initial tree-walk interpreter for rapid language iteration
+- [x] Project identity and language direction
+- [x] Dependency-free lexer and indentation tokens
+- [x] Initial AST and parser
+- [x] Functions, calls, and control flow
+- [x] Initial tree-walk interpreter
+- [x] Initial static type checker
+- [ ] Better numeric types, conversions, and return-path analysis
+- [ ] Rich source diagnostics and name-resolution pass
+- [ ] Standard library and input support
+- [ ] Intermediate representation
 - [ ] Cranelift native backend
 - [ ] Ownership and borrowing checks
-- [ ] Standard library and package manager
-- [ ] Formatter, diagnostics, and language server
+- [ ] Formatter, package manager, and language server
 
 ## Design principles
 
 1. Correctness before performance claims.
 2. Keep the compiler modular and testable.
 3. Avoid unnecessary dependencies.
-4. Measure compile time and runtime performance with reproducible benchmarks.
+4. Measure performance with reproducible benchmarks.
 5. Never claim a feature is implemented until it has tests.
 
 ## License
 
-License has not been selected yet. Until one is added, all rights are reserved by the repository owner.
+No license has been selected yet. Until one is added, all rights are reserved by the repository owner.
