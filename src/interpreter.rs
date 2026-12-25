@@ -42,10 +42,10 @@ struct Binding {
     mutable: bool,
 }
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 enum Flow {
     Continue,
-    Return,
+    Return(Value),
 }
 
 pub struct Interpreter {
@@ -95,7 +95,7 @@ impl Interpreter {
             }
             match self.execute(statement)? {
                 Flow::Continue => {}
-                Flow::Return => return self.error("'return' cannot be used outside a function"),
+                Flow::Return(_) => return self.error("'return' cannot be used outside a function"),
             }
         }
         Ok(())
@@ -148,8 +148,8 @@ impl Interpreter {
                 loop {
                     match self.evaluate(condition)? {
                         Value::Boolean(true) => {
-                            if matches!(self.execute_scoped(body)?, Flow::Return) {
-                                return Ok(Flow::Return);
+                            if let Flow::Return(value) = self.execute_scoped(body)? {
+                                return Ok(Flow::Return(value));
                             }
                         }
                         Value::Boolean(false) => break,
@@ -159,10 +159,12 @@ impl Interpreter {
                 Ok(Flow::Continue)
             }
             Stmt::Return(value) => {
-                if let Some(value) = value {
-                    self.evaluate(value)?;
-                }
-                Ok(Flow::Return)
+                let value = if let Some(expression) = value {
+                    self.evaluate(expression)?
+                } else {
+                    Value::Unit
+                };
+                Ok(Flow::Return(value))
             }
             Stmt::Expression(expression) => {
                 self.evaluate(expression)?;
@@ -182,7 +184,7 @@ impl Interpreter {
         for statement in statements {
             match self.execute(statement)? {
                 Flow::Continue => {}
-                Flow::Return => return Ok(Flow::Return),
+                Flow::Return(value) => return Ok(Flow::Return(value)),
             }
         }
         Ok(Flow::Continue)
@@ -325,7 +327,7 @@ impl Interpreter {
 
         match result? {
             Flow::Continue => Ok(Value::Unit),
-            Flow::Return => Ok(Value::Unit),
+            Flow::Return(value) => Ok(value),
         }
     }
 
