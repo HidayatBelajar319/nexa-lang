@@ -70,7 +70,7 @@ Supported expression forms:
 
 Precedence, from high to low: call; unary; multiplication/division/remainder; addition/subtraction; comparisons; equality.
 
-## 7. Initial type candidates
+## 7. Execution status\n\nThe initial tree-walk interpreter supports top-level function declarations, calls, local bindings, assignment, arithmetic, comparisons, `if` / `else`, `while`, return values, and the built-in `print`. Functions are invoked explicitly; the compiler does not automatically call `main`. Type annotations are currently syntax metadata and are not yet checked against runtime values. Nested function declarations, break/continue, closures, and a standard library are not implemented.\n\n## 8. Initial type candidates
 
 - `bool`
 - `i8`, `i16`, `i32`, `i64`
@@ -81,13 +81,13 @@ Precedence, from high to low: call; unary; multiplication/division/remainder; ad
 
 The exact overflow, conversion, inference, and generic rules must be specified before the type checker is stable.
 
-## 8. Errors and safety
+## 9. Errors and safety
 
 The compiler should provide source-positioned diagnostics. A typed `Result<T, E>` and propagation syntax may be introduced after generics and enums exist.
 
 The long-term memory-safety goal includes ownership, checked references, and restrictions on mutable aliasing. Do not claim Rust-equivalent safety until complete rules and compiler checks exist.
 
-## 9. Compilation pipeline
+## 10. Compilation pipeline
 
 1. Source loading and diagnostics.
 2. Lexing.
@@ -100,10 +100,10 @@ The long-term memory-safety goal includes ownership, checked references, and res
 9. Native code generation (Cranelift candidate first).
 10. Linking with the platform runtime.
 
-## 10. Implementation boundaries
+## 11. Implementation boundaries
 
 Rust owns the compiler frontend and orchestration. C is reserved for small, stable runtime or interoperability components where useful. C++ is optional and requires a concrete justification. Node.js is not required by the compiler.
 
-## 11. Compatibility
+## 12. Compatibility
 
 NEXA 0.x may change syntax and semantics. A stable specification and compatibility policy must be published before 1.0.
