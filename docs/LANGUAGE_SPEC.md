@@ -1,59 +1,53 @@
-# NEXA Language Specification — Draft 0.1
+# NEXA Language Specification — Draft 0.2
 
-This document records the current design direction. It is a draft, not a promise that every listed feature is implemented.
+This document describes the current syntax direction. Parser support is identified separately from runtime and semantic support.
 
 ## 1. Design goals
 
-NEXA aims to combine:
+NEXA combines Python-inspired readability and indentation-based blocks with static typing, local type inference, and a planned Rust-inspired ownership model. Native compilation is a long-term goal.
 
-- Python-like readability and indentation-based blocks.
-- Static typing with local type inference.
-- Rust-inspired ownership and borrowing for memory safety.
-- Native compilation without requiring a managed runtime for ordinary programs.
-
-Simplicity is a language-level goal; safety and performance must be enforced by compiler implementation rather than marketing claims.
-
-## 2. Source files
+## 2. Source files and layout
 
 - Extension: `.nexa`
-- Source encoding: UTF-8
-- Blocks: indentation-based (four spaces recommended)
+- Encoding: UTF-8
 - Comments: `# comment`
+- Indentation: spaces; tabs are rejected by the lexer.
+- A block begins after a header ending in `:` and an indented next line.
+- Blank and comment-only lines do not change indentation.
 
-Tabs should be diagnosed or normalized consistently. The compiler must not silently accept ambiguous indentation.
-
-## 3. Declarations
-
-Proposed syntax:
+## 3. Bindings and assignment
 
 ```python
 let count = 10
-const LIMIT: i32 = 100
-let title: String = "NEXA"
+let mut total: i32 = 0
+total = count
+total += 1
+total -= 1
 ```
 
-- `let` introduces an immutable binding by default.
-- `let mut` introduces a mutable binding.
-- `const` declares a compile-time constant.
-- Type annotations are optional when the compiler can infer a type.
+`let` creates an immutable binding by default. `let mut` marks a mutable binding. The parser recognizes assignments; enforcing mutability and resolving names belong to semantic analysis and are not implemented yet.
 
-## 4. Functions
+## 4. Functions and calls
 
 ```python
 fn add(a: i32, b: i32) -> i32:
     return a + b
 
 fn greet(name: String):
-    print("Hello, {name}!")
+    print("Hello, " + name)
+
+fn main():
+    let answer = add(20, 22)
+    greet("NEXA")
 ```
 
-Function parameters are typed. Return type inference may be supported for local/private functions, but public API signatures should be explicit for stable diagnostics and tooling.
+Function parameters require type annotations. Return annotations are optional in the current parser. Calls accept comma-separated expressions, including nested calls. Function signatures and calls are parsed into the AST; argument checking and execution are future work.
 
 ## 5. Control flow
 
 ```python
 if ready:
-    run()
+    start()
 else:
     wait()
 
@@ -61,11 +55,22 @@ while count < 10:
     count += 1
 ```
 
-Blocks are defined by indentation, not braces.
+The parser supports `if`, optional `else`, and `while` with indentation-based bodies. Conditions are parsed as expressions. Boolean-condition validation and loop execution are not implemented.
 
-## 6. Types
+## 6. Expressions
 
-Initial built-in type candidates:
+Supported expression forms:
+- Integer and floating-point literals.
+- String, boolean, and `none` literals.
+- Names and grouped expressions.
+- Function calls.
+- Unary negation and logical negation (`-`, `!`).
+- Multiplication, division, remainder, addition, and subtraction.
+- Equality and comparison operators.
+
+Precedence, from high to low: call; unary; multiplication/division/remainder; addition/subtraction; comparisons; equality.
+
+## 7. Initial type candidates
 
 - `bool`
 - `i8`, `i16`, `i32`, `i64`
@@ -74,28 +79,17 @@ Initial built-in type candidates:
 - `String`
 - `Unit`
 
-The exact integer overflow behavior and numeric conversion rules must be specified before the type checker is considered stable.
+The exact overflow, conversion, inference, and generic rules must be specified before the type checker is stable.
 
-## 7. Errors
+## 8. Errors and safety
 
-The intended model distinguishes recoverable errors from programmer errors. A typed `Result<T, E>` and explicit propagation syntax may be introduced after generics and enums exist.
+The compiler should provide source-positioned diagnostics. A typed `Result<T, E>` and propagation syntax may be introduced after generics and enums exist.
 
-## 8. Memory model
-
-The long-term goal is ownership and borrowing inspired by Rust:
-
-- Values have clear ownership.
-- References have checked lifetimes.
-- Mutable aliases are restricted.
-- Safe code cannot use freed memory or create data races.
-
-The exact lifetime syntax and inference rules remain open design work. Do not claim Rust-equivalent safety until the complete rules and compiler checks exist.
+The long-term memory-safety goal includes ownership, checked references, and restrictions on mutable aliasing. Do not claim Rust-equivalent safety until complete rules and compiler checks exist.
 
 ## 9. Compilation pipeline
 
-Planned pipeline:
-
-1. UTF-8 source loading and diagnostics.
+1. Source loading and diagnostics.
 2. Lexing.
 3. Indentation-aware parsing.
 4. AST construction.
@@ -103,17 +97,13 @@ Planned pipeline:
 6. Type checking and ownership analysis.
 7. Lowering to an intermediate representation.
 8. Optimization.
-9. Native code generation (Cranelift first; LLVM may be evaluated later).
+9. Native code generation (Cranelift candidate first).
 10. Linking with the platform runtime.
 
 ## 10. Implementation boundaries
 
-- Rust owns the compiler frontend and orchestration.
-- Cranelift is the initial native code-generation candidate.
-- C is reserved for small, stable runtime or interoperability components where needed.
-- C++ is optional and should only be introduced for a concrete dependency or backend integration.
-- Node.js is not required by the compiler; optional editor or ecosystem tooling may use it later.
+Rust owns the compiler frontend and orchestration. C is reserved for small, stable runtime or interoperability components where useful. C++ is optional and requires a concrete justification. Node.js is not required by the compiler.
 
-## 11. Compatibility and stability
+## 11. Compatibility
 
-NEXA 0.x may change syntax and semantics. A stable language specification and compatibility policy must be published before 1.0.
+NEXA 0.x may change syntax and semantics. A stable specification and compatibility policy must be published before 1.0.
