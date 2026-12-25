@@ -4,57 +4,77 @@
 
 NEXA is an experimental, statically typed programming language designed around Python-inspired readability, Rust-inspired safety, and native compilation.
 
-> **Project status:** Early development (0.1 foundation). The language design and compiler are evolving. Native code generation, ownership checking, and a stable standard library are not implemented yet.
+> **Project status:** Early development (0.2 parser milestone). The compiler can tokenize and parse core declarations, expressions, functions, calls, and indentation-based control flow. It does not yet execute NEXA programs or generate native binaries.
 
 ## Goals
 
 - Readable, indentation-based syntax with minimal boilerplate.
-- Static typing with type inference.
+- Static typing with local type inference.
 - Explicit, understandable error diagnostics.
 - Memory safety through an ownership-and-borrowing model.
 - Native executable output.
-- Small, modular tools that are practical to develop on modest hardware.
+- Small, modular tools practical to develop on modest hardware.
 
-## Example (proposed syntax)
+## Language example
 
 ```python
-fn greet(name: String) -> String:
-    return "Hello, {name}!"
+fn add(a: i32, b: i32) -> i32:
+    return a + b
 
 fn main():
-    let message = greet("Hidayat")
-    print(message)
+    let mut total: i32 = add(2, 3)
+
+    if total > 4:
+        print("greater than four")
+    else:
+        print("four or less")
+
+    while total < 8:
+        total += 1
+
+    print(total)
 ```
 
-This is a design example, not yet executable NEXA code.
+The lexer and parser support this syntax. The interpreter/runtime is still under development, so the example is not executable yet.
 
 ## Compiler implementation
 
-| Component | Planned implementation |
+| Component | Implementation |
 |---|---|
 | Frontend | Rust |
 | Lexer, parser, AST | Rust |
-| Type checking and ownership analysis | Rust |
-| Intermediate representation | Rust |
-| Initial code-generation backend | Cranelift |
-| Optional future backend | LLVM |
+| Type checking and ownership analysis | Planned in Rust |
+| Interpreter | Planned in Rust |
+| Initial code-generation backend | Cranelift (planned) |
+| Optional future backend | LLVM (evaluated later) |
 | Small platform runtime / FFI | C where useful |
 | Optional native integrations | C++ where justified |
-| Developer tooling | Rust CLI first; Node.js tooling only when useful |
+| Developer tooling | Rust CLI first; Node.js only when useful |
 
-C, C++, and Rust are not mixed merely for appearance. Each component must have a clear boundary and measurable benefit. The first compiler will be Rust-first to keep the build and maintenance footprint manageable.
+The first compiler is Rust-first to keep build and maintenance costs manageable. C and C++ will only be introduced for concrete technical reasons.
 
 ## Current development
 
-The initial foundation provides a dependency-free Rust CLI, lexer, AST, and an initial parser:
+Requires a Rust toolchain.
 
 ```sh
 cargo run -- --version
 cargo run -- lex examples/hello.nexa
+cargo run -- parse examples/control_flow.nexa
 cargo test
 ```
 
-Requires a Rust toolchain. The parser currently handles variable declarations, return statements, literals, names, grouping, unary operators, and arithmetic/comparison expressions. Function calls and indented function/control-flow blocks are not parsed yet.
+The parser currently supports:
+- Immutable and mutable variable declarations with optional type annotations.
+- Return statements and expression statements.
+- Integer, float, string, boolean, and none literals.
+- Unary, arithmetic, comparison, and equality expressions.
+- Typed function parameters and optional return annotations.
+- Function calls and nested argument expressions.
+- Indentation-based `if` / `else` and `while` blocks.
+- Variable assignment, `+=`, and `-=`.
+
+Parsing builds an AST; it does not yet perform name resolution, type checking, or execution.
 
 ## Repository layout
 
@@ -63,11 +83,14 @@ nexa-lang/
 ├── docs/
 │   └── LANGUAGE_SPEC.md
 ├── examples/
-│   └── hello.nexa
+│   ├── hello.nexa
+│   └── control_flow.nexa
 ├── src/
+│   ├── ast.rs
 │   ├── lexer.rs
-│   └── main.rs
-├── .gitignore
+│   ├── main.rs
+│   └── parser.rs
+├── .github/workflows/ci.yml
 ├── Cargo.toml
 └── README.md
 ```
@@ -76,15 +99,19 @@ nexa-lang/
 
 - [x] Project identity and initial language direction
 - [x] Dependency-free lexer foundation
-- [ ] Indentation-aware tokenization
-- [x] Initial parser and AST (declarations, returns, arithmetic expressions)
-- [ ] Semantic analysis and static type checker
+- [x] Indentation-aware tokenization
+- [x] Initial parser and AST
+- [x] Function declarations and typed parameters
+- [x] Function calls and nested argument expressions
+- [x] Indentation-based `if` / `else` and `while`
+- [x] Basic variable assignment and compound assignment
+- [ ] Name resolution and semantic diagnostics
+- [ ] Static type checker and inference
 - [ ] Interpreter for rapid language iteration
 - [ ] Cranelift native backend
 - [ ] Ownership and borrowing checks
 - [ ] Standard library and package manager
 - [ ] Formatter, diagnostics, and language server
-- [ ] Optional LLVM backend after the first backend is stable
 
 ## Design principles
 
