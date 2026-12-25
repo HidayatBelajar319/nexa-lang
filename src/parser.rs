@@ -43,8 +43,15 @@ impl Parser<'_> {
                 return self.error("unexpected indentation token");
             }
 
-            statements.push(self.statement()?);
-            if !self.check(&TokenKind::Newline)
+            let statement = self.statement()?;
+            let is_block_statement = matches!(
+                statement,
+                Stmt::Function { .. } | Stmt::If { .. } | Stmt::While { .. }
+            );
+            statements.push(statement);
+
+            if !is_block_statement
+                && !self.check(&TokenKind::Newline)
                 && !self.check(&TokenKind::Dedent)
                 && !self.check(&TokenKind::Eof)
             {
