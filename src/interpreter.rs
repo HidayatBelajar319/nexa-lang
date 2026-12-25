@@ -258,15 +258,10 @@ impl Interpreter {
             | (Value::Integer(_), Remainder, Value::Integer(0)) => {
                 self.error("division by zero")
             }
-            (Value::Integer(a), Divide, Value::Integer(b)) => {
-                if let Some(value) = a.checked_div(b) {
-                    Ok(Value::Integer(value))
-                } else if a == i64::MIN && b == -1 {
-                    self.error("integer overflow in division")
-                } else {
-                    Ok(Value::Float(a as f64 / b as f64))
-                }
-            }
+            (Value::Integer(a), Divide, Value::Integer(b)) => a
+                .checked_div(b)
+                .map(Value::Integer)
+                .ok_or_else(|| self.runtime_error("integer overflow in division")),
             (Value::Integer(a), Remainder, Value::Integer(b)) => a
                 .checked_rem(b)
                 .map(Value::Integer)
@@ -289,6 +284,10 @@ impl Interpreter {
             (Value::Float(a), LessEqual, Value::Float(b)) => Ok(Value::Boolean(a <= b)),
             (Value::Float(a), Greater, Value::Float(b)) => Ok(Value::Boolean(a > b)),
             (Value::Float(a), GreaterEqual, Value::Float(b)) => Ok(Value::Boolean(a >= b)),
+            (Value::String(a), Less, Value::String(b)) => Ok(Value::Boolean(a < b)),
+            (Value::String(a), LessEqual, Value::String(b)) => Ok(Value::Boolean(a <= b)),
+            (Value::String(a), Greater, Value::String(b)) => Ok(Value::Boolean(a > b)),
+            (Value::String(a), GreaterEqual, Value::String(b)) => Ok(Value::Boolean(a >= b)),
             _ => self.error("operator does not support these operand types"),
         }
     }
@@ -402,6 +401,25 @@ mod tests {
     #[test]
     fn reports_undefined_names() {
         assert!(execute("print(missing)").is_err());
+    }
+
+    #[test]
+    fn supports_string_ordering() {
+        assert!(execute("print(\"alpha\" < \"beta\")").is_ok());
+    }
+
+    #[test]
+    fn integer_division_truncates_toward_zero() {
+        let mut interpreter = super::Interpreter::new();
+        let expression = crate::ast::Expr::Binary {
+            left: Box::new(crate::ast::Expr::Integer(5)),
+            operator: crate::ast::BinaryOp::Divide,
+            right: Box::new(crate::ast::Expr::Integer(2)),
+        };
+        assert_eq!(
+            interpreter.evaluate(&expression).unwrap(),
+            super::Value::Integer(2)
+        );
     }
 
     #[test]
