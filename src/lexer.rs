@@ -544,6 +544,20 @@ mod tests {
     }
 
     #[test]
+    fn blank_and_comment_lines_do_not_change_indentation() {
+        let tokens = lex("fn main():\n    # comment\n\n    run()\n")
+            .expect("source should lex");
+        assert_eq!(
+            tokens.iter().filter(|token| token.kind == TokenKind::Indent).count(),
+            1
+        );
+        assert_eq!(
+            tokens.iter().filter(|token| token.kind == TokenKind::Dedent).count(),
+            1
+        );
+    }
+
+    #[test]
     fn scans_function_arrows_and_strings() {
         let tokens = lex("fn main() -> String:\n    print(\"hello\")")
             .expect("source should lex");
@@ -563,6 +577,6 @@ mod tests {
     #[test]
     fn ignores_comments() {
         let tokens = lex("let value = 1 # comment").expect("source should lex");
-        assert_eq!(tokens.len(), 5);
+        assert_eq!(tokens.len(), 6);
     }
 }
