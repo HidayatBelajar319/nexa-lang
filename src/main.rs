@@ -17,6 +17,7 @@ fn print_help() {
          nexa <COMMAND> [OPTIONS]\n\n\
          COMMANDS:\n\
          lex <FILE>    Tokenize a NEXA source file\n\
+         parse <FILE>  Parse a NEXA source file and print its AST\n\
          help          Show this help message\n\
          version       Show compiler version"
     );
@@ -36,7 +37,7 @@ fn run() -> Result<(), String> {
             let should_parse = command == "parse";
             let path = args
                 .next()
-                .ok_or_else(|| "missing source file\nUsage: nexa lex <FILE>".to_string())?;
+                .ok_or_else(|| "missing source file\nUsage: nexa <lex|parse> <FILE>".to_string())?;
 
             if args.next().is_some() {
                 return Err("unexpected extra argument".to_string());
