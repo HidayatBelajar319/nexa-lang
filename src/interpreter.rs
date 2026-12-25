@@ -258,13 +258,19 @@ impl Interpreter {
             | (Value::Integer(_), Remainder, Value::Integer(0)) => {
                 self.error("division by zero")
             }
-            (Value::Integer(a), Divide, Value::Integer(b)) if a % b == 0 => {
-                Ok(Value::Integer(a / b))
-            }
             (Value::Integer(a), Divide, Value::Integer(b)) => {
-                Ok(Value::Float(a as f64 / b as f64))
+                if let Some(value) = a.checked_div(b) {
+                    Ok(Value::Integer(value))
+                } else if a == i64::MIN && b == -1 {
+                    self.error("integer overflow in division")
+                } else {
+                    Ok(Value::Float(a as f64 / b as f64))
+                }
             }
-            (Value::Integer(a), Remainder, Value::Integer(b)) => Ok(Value::Integer(a % b)),
+            (Value::Integer(a), Remainder, Value::Integer(b)) => a
+                .checked_rem(b)
+                .map(Value::Integer)
+                .ok_or_else(|| self.runtime_error("integer overflow in remainder")),
             (Value::Float(a), Add, Value::Float(b)) => Ok(Value::Float(a + b)),
             (Value::Float(a), Subtract, Value::Float(b)) => Ok(Value::Float(a - b)),
             (Value::Float(a), Multiply, Value::Float(b)) => Ok(Value::Float(a * b)),
