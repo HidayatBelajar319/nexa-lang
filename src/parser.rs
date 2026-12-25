@@ -120,7 +120,11 @@ impl Parser<'_> {
             };
             let Some(operator) = op else { break };
             let right = self.term()?;
-            expr = Expr::Binary { left: Box::new(expr), operator, right: Box::new(right) };
+            expr = Expr::Binary {
+                left: Box::new(expr),
+                operator,
+                right: Box::new(right),
+            };
         }
         Ok(expr)
     }
@@ -137,7 +141,11 @@ impl Parser<'_> {
             };
             let Some(operator) = op else { break };
             let right = self.factor()?;
-            expr = Expr::Binary { left: Box::new(expr), operator, right: Box::new(right) };
+            expr = Expr::Binary {
+                left: Box::new(expr),
+                operator,
+                right: Box::new(right),
+            };
         }
         Ok(expr)
     }
@@ -156,7 +164,11 @@ impl Parser<'_> {
             };
             let Some(operator) = op else { break };
             let right = self.unary()?;
-            expr = Expr::Binary { left: Box::new(expr), operator, right: Box::new(right) };
+            expr = Expr::Binary {
+                left: Box::new(expr),
+                operator,
+                right: Box::new(right),
+            };
         }
         Ok(expr)
     }
@@ -187,12 +199,10 @@ impl Parser<'_> {
                     column: token.column,
                 }
             }),
-            TokenKind::Float(value) => value.parse().map(Expr::Float).map_err(|_| {
-                ParseError {
-                    message: "invalid floating-point literal".into(),
-                    line: token.line,
-                    column: token.column,
-                }
+            TokenKind::Float(value) => value.parse().map(Expr::Float).map_err(|_| ParseError {
+                message: "invalid floating-point literal".into(),
+                line: token.line,
+                column: token.column,
             }),
             TokenKind::String(value) => Ok(Expr::String(value)),
             TokenKind::True => Ok(Expr::Boolean(true)),
@@ -299,6 +309,9 @@ mod tests {
                 ..
             } if name == "i32"
         ));
-        assert!(matches!(&statements[1], Stmt::Return(Some(Expr::Name(name))) if name == "total"));
+        assert!(matches!(
+            &statements[1],
+            Stmt::Return(Some(Expr::Name(name))) if name == "total"
+        ));
     }
 }
