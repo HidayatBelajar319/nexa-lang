@@ -1,0 +1,16 @@
+# NEXA function and control-flow syntax
+fn add(a: i32, b: i32) -> i32:
+    return a + b
+
+fn main():
+    let mut total: i32 = add(2, 3)
+
+    if total > 4:
+        print("result is greater than four")
+    else:
+        print("result is four or less")
+
+    while total < 8:
+        total += 1
+
+    print(total)
