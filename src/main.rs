@@ -30,9 +30,9 @@ fn run() -> Result<(), String> {
         "help" | "--help" | "-h" => print_help(),
         "version" | "--version" | "-V" => println!("NEXA {VERSION}"),
         "lex" => {
-            let path = args.next().ok_or_else(|| {
-                "missing source file\nUsage: nexa lex <FILE>".to_string()
-            })?;
+            let path = args
+                .next()
+                .ok_or_else(|| "missing source file\nUsage: nexa lex <FILE>".to_string())?;
 
             if args.next().is_some() {
                 return Err("unexpected extra argument".to_string());
@@ -41,17 +41,17 @@ fn run() -> Result<(), String> {
             let source = fs::read_to_string(&path)
                 .map_err(|error| format!("cannot read '{path}': {error}"))?;
 
-            let tokens = lexer::lex(&source)
-                .map_err(|error| format!("{path}: {error}"))?;
+            let tokens = lexer::lex(&source).map_err(|error| format!("{path}: {error}"))?;
 
             for token in tokens {
-                println!(
-                    "{:>4}:{:<3} {:?}",
-                    token.line, token.column, token.kind
-                );
+                println!("{:>4}:{:<3} {:?}", token.line, token.column, token.kind);
             }
         }
-        other => return Err(format!("unknown command '{other}'\nRun 'nexa help' for usage.")),
+        other => {
+            return Err(format!(
+                "unknown command '{other}'\nRun 'nexa help' for usage."
+            ))
+        }
     }
 
     Ok(())
